@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from './lib/supabase';
 
 interface DolarItem {
@@ -30,6 +30,20 @@ interface EspacioPresidencial {
   color: string;
   textoColor: string;
   nota: string;
+}
+
+interface ResultadoVoto {
+  opcion: string;
+  cantidad: number;
+}
+
+interface ComentarioDebate {
+  id: number;
+  alias: string;
+  tipo: string;
+  mensaje: string;
+  respuesta_a: number | null;
+  creado_en: string;
 }
 
 const ESPACIOS_2027: EspacioPresidencial[] = [
@@ -114,6 +128,19 @@ function descripcionClima(codigo: number) {
   return 'Tormenta';
 }
 
+function formatoFechaCorta(iso: string) {
+  try {
+    return new Date(iso).toLocaleString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  } catch {
+    return '';
+  }
+}
+
 export default function App() {
   const [dolares, setDolares] = useState<DolarItem[]>([]);
   const [criptos, setCriptos] = useState<CriptoData>({});
@@ -127,6 +154,17 @@ export default function App() {
   const [telefono, setTelefono] = useState('');
   const [estadoVoto, setEstadoVoto] = useState('');
   const [cargandoVoto, setCargandoVoto] = useState(false);
+
+  const [resultados, setResultados] = useState<Record<string, number>>({});
+  const [cargandoResultados, setCargandoResultados] = useState(false);
+
+  const [comentarios, setComentarios] = useState<ComentarioDebate[]>([]);
+  const [alias, setAlias] = useState('');
+  const [tipoComentario, setTipoComentario] = useState<'Opinión' | 'Pregunta' | 'Frase'>('Opinión');
+  const [mensaje, setMensaje] = useState('');
+  const [respondiendoA, setRespondiendoA] = useState<ComentarioDebate | null>(null);
+  const [estadoComentario, setEstadoComentario] = useState('');
+  const [enviandoComentario, setEnviandoComentario] = useState(false);
 
   const cargarDatosEnVivo = async () => {
     try {
@@ -191,16 +229,74 @@ export default function App() {
     }
   };
 
+  const cargarResultados = async () => {
+    setCargandoResultados(true);
+    const { data, error } = await supabase.rpc('obtener_resultados_votos');
+    setCargandoResultados(false);
+    if (error || !Array.isArray(data)) return;
+
+    const conteo: Record<string, number> = {};
+    for (const row of data as ResultadoVoto[]) {
+      conteo[row.opcion] = Number(row.cantidad) || 0;
+    }
+    setResultados(conteo);
+  };
+
+  const cargarComentarios = async () => {
+    const { data, error } = await supabase
+      .from('comentarios_debate')
+      .select('id, alias, tipo, mensaje, respuesta_a, creado_en')
+      .order('creado_en', { ascending: false })
+      .limit(100);
+    if (error || !data) return;
+    setComentarios(data as ComentarioDebate[]);
+  };
+
   useEffect(() => {
     cargarDatosEnVivo();
-    const intervalo = setInterval(cargarDatosEnVivo, 60000);
-    return () => clearInterval(intervalo);
+    cargarResultados();
+    cargarComentarios();
+
+    const intervaloDatos = setInterval(cargarDatosEnVivo, 60000);
+    const intervaloComunidad = setInterval(() => {
+      cargarResultados();
+      cargarComentarios();
+    }, 15000);
+
+    return () => {
+      clearInterval(intervaloDatos);
+      clearInterval(intervaloComunidad);
+    };
   }, []);
 
   useEffect(() => {
     setClima(null);
     cargarClima(ciudadIdx);
   }, [ciudadIdx]);
+
+  const totalVotos = useMemo(
+    () => ESPACIOS_2027.reduce((acc, esp) => acc + (resultados[esp.id] ?? 0), 0),
+    [resultados]
+  );
+
+  const comentariosRaiz = useMemo(
+    () => comentarios.filter((c) => c.respuesta_a === null),
+    [comentarios]
+  );
+
+  const respuestasPorPadre = useMemo(() => {
+    const mapa: Record<number, ComentarioDebate[]> = {};
+    for (const c of comentarios) {
+      if (c.respuesta_a !== null) {
+        if (!mapa[c.respuesta_a]) mapa[c.respuesta_a] = [];
+        mapa[c.respuesta_a].push(c);
+      }
+    }
+    for (const key of Object.keys(mapa)) {
+      mapa[Number(key)].sort((a, b) => a.creado_en.localeCompare(b.creado_en));
+    }
+    return mapa;
+  }, [comentarios]);
 
   const votar = async () => {
     if (!telefono.trim()) {
@@ -216,6 +312,32 @@ export default function App() {
     setCargandoVoto(false);
     if (error) return setEstadoVoto('Error: ' + error.message);
     setEstadoVoto(data?.mensaje || 'Voto registrado correctamente.');
+    cargarResultados();
+  };
+
+  const publicarComentario = async () => {
+    const limpio = mensaje.trim();
+    if (!limpio) {
+      setEstadoComentario('Escribí un mensaje antes de publicar.');
+      return;
+    }
+    setEnviandoComentario(true);
+    setEstadoComentario('');
+    const { error } = await supabase.from('comentarios_debate').insert({
+      alias: alias.trim() || 'Anónimo',
+      tipo: respondiendoA ? 'Respuesta' : tipoComentario,
+      mensaje: limpio,
+      respuesta_a: respondiendoA ? respondiendoA.id : null,
+    });
+    setEnviandoComentario(false);
+    if (error) {
+      setEstadoComentario('No se pudo publicar: ' + error.message);
+      return;
+    }
+    setMensaje('');
+    setRespondiendoA(null);
+    setEstadoComentario('Publicado en el muro.');
+    cargarComentarios();
   };
 
   return (
@@ -407,8 +529,116 @@ export default function App() {
         })}
       </section>
 
-      {/* FORMULARIO DE PARTICIPACIÓN */}
-      <main style={{ maxWidth: 520, margin: '28px auto', padding: '0 16px 40px' }}>
+      {/* FORMULARIO + RESULTADOS + DEBATE */}
+      <main style={{ maxWidth: 920, margin: '28px auto', padding: '0 16px 60px', display: 'flex', flexDirection: 'column', gap: 24 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, alignItems: 'start' }}>
+          {/* FORMULARIO DE PARTICIPACIÓN */}
+          <section
+            style={{
+              background: '#111827',
+              border: '1px solid #1e293b',
+              borderRadius: 14,
+              padding: 24,
+            }}
+          >
+            <h2 style={{ marginTop: 0, fontSize: 20 }}>Confirmar participación anónima</h2>
+
+            <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>
+              Espacio elegido
+            </label>
+            <select
+              value={opcion}
+              onChange={(e) => setOpcion(e.target.value)}
+              style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 16 }}
+            >
+              {ESPACIOS_2027.map((esp) => (
+                <option key={esp.id} value={esp.id}>{esp.nombre}</option>
+              ))}
+            </select>
+
+            <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>
+              Número de línea (solo para evitar votos duplicados)
+            </label>
+            <input
+              placeholder="Ej: 2216187067"
+              value={telefono}
+              onChange={(e) => setTelefono(e.target.value)}
+              style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 16, boxSizing: 'border-box' }}
+            />
+
+            <button
+              type="button"
+              onClick={votar}
+              disabled={cargandoVoto}
+              style={{
+                width: '100%',
+                padding: 12,
+                borderRadius: 8,
+                border: 'none',
+                background: '#facc15',
+                color: '#0f172a',
+                fontWeight: 800,
+                fontSize: 15,
+                cursor: 'pointer',
+              }}
+            >
+              {cargandoVoto ? 'Enviando...' : 'Enviar voto'}
+            </button>
+
+            {estadoVoto && (
+              <p style={{ marginTop: 14, textAlign: 'center', color: '#38bdf8', fontWeight: 600 }}>
+                {estadoVoto}
+              </p>
+            )}
+          </section>
+
+          {/* RESULTADOS EN VIVO */}
+          <section
+            style={{
+              background: '#111827',
+              border: '1px solid #1e293b',
+              borderRadius: 14,
+              padding: 24,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
+              <h2 style={{ margin: 0, fontSize: 20 }}>Resultados en vivo</h2>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>
+                {cargandoResultados && totalVotos === 0 ? 'Cargando...' : `${totalVotos} votos`}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {ESPACIOS_2027.map((esp) => {
+                const cant = resultados[esp.id] ?? 0;
+                const pct = totalVotos > 0 ? (cant / totalVotos) * 100 : 0;
+                return (
+                  <div key={esp.id}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+                      <span style={{ fontWeight: 700 }}>{esp.nombre}</span>
+                      <span style={{ color: '#cbd5e1', fontVariantNumeric: 'tabular-nums' }}>
+                        {pct.toFixed(1)}% ({cant})
+                      </span>
+                    </div>
+                    <div style={{ height: 10, borderRadius: 999, background: '#1e293b', overflow: 'hidden' }}>
+                      <div
+                        style={{
+                          height: '100%',
+                          width: `${pct}%`,
+                          background: esp.color,
+                          borderRadius: 999,
+                          transition: 'width 0.4s ease',
+                        }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* MURO DE DEBATE / CHAT */}
         <section
           style={{
             background: '#111827',
@@ -417,55 +647,137 @@ export default function App() {
             padding: 24,
           }}
         >
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>Confirmar participación anónima</h2>
+          <h2 style={{ marginTop: 0, marginBottom: 14, fontSize: 20 }}>Muro de debate, frases y preguntas</h2>
 
-          <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>
-            Espacio elegido
-          </label>
-          <select
-            value={opcion}
-            onChange={(e) => setOpcion(e.target.value)}
-            style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 16 }}
-          >
-            {ESPACIOS_2027.map((esp) => (
-              <option key={esp.id} value={esp.id}>{esp.nombre}</option>
-            ))}
-          </select>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 22 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <input
+                placeholder="Tu alias (opcional)"
+                value={alias}
+                onChange={(e) => setAlias(e.target.value)}
+                maxLength={40}
+                style={{ flex: '1 1 180px', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', boxSizing: 'border-box' }}
+              />
+              {!respondiendoA && (
+                <select
+                  value={tipoComentario}
+                  onChange={(e) => setTipoComentario(e.target.value as 'Opinión' | 'Pregunta' | 'Frase')}
+                  style={{ flex: '0 0 150px', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155' }}
+                >
+                  <option value="Opinión">Opinión</option>
+                  <option value="Pregunta">Pregunta</option>
+                  <option value="Frase">Frase</option>
+                </select>
+              )}
+            </div>
 
-          <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>
-            Número de línea (solo para evitar votos duplicados)
-          </label>
-          <input
-            placeholder="Ej: 2216187067"
-            value={telefono}
-            onChange={(e) => setTelefono(e.target.value)}
-            style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 16, boxSizing: 'border-box' }}
-          />
+            {respondiendoA && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#1e293b', padding: '8px 12px', borderRadius: 8, fontSize: 12 }}>
+                <span>
+                  Respondiendo a <strong>{respondiendoA.alias}</strong>: "{respondiendoA.mensaje.slice(0, 60)}"
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRespondiendoA(null)}
+                  style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 700 }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            )}
 
-          <button
-            type="button"
-            onClick={votar}
-            disabled={cargandoVoto}
-            style={{
-              width: '100%',
-              padding: 12,
-              borderRadius: 8,
-              border: 'none',
-              background: '#facc15',
-              color: '#0f172a',
-              fontWeight: 800,
-              fontSize: 15,
-              cursor: 'pointer',
-            }}
-          >
-            {cargandoVoto ? 'Enviando...' : 'Enviar voto'}
-          </button>
+            <textarea
+              placeholder="Escribí tu opinión, frase o pregunta (máximo 280 caracteres)..."
+              value={mensaje}
+              onChange={(e) => setMensaje(e.target.value)}
+              maxLength={280}
+              rows={3}
+              style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', resize: 'vertical', boxSizing: 'border-box', fontFamily: 'inherit' }}
+            />
 
-          {estadoVoto && (
-            <p style={{ marginTop: 14, textAlign: 'center', color: '#38bdf8', fontWeight: 600 }}>
-              {estadoVoto}
-            </p>
-          )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>{mensaje.length}/280</span>
+              <button
+                type="button"
+                onClick={publicarComentario}
+                disabled={enviandoComentario}
+                style={{
+                  padding: '10px 20px',
+                  borderRadius: 8,
+                  border: 'none',
+                  background: '#38bdf8',
+                  color: '#0f172a',
+                  fontWeight: 800,
+                  cursor: 'pointer',
+                }}
+              >
+                {enviandoComentario ? 'Publicando...' : respondiendoA ? 'Publicar respuesta' : 'Publicar'}
+              </button>
+            </div>
+
+            {estadoComentario && (
+              <p style={{ margin: 0, fontSize: 13, color: '#38bdf8' }}>{estadoComentario}</p>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {comentariosRaiz.length === 0 ? (
+              <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>
+                Todavía no hay mensajes. Sé el primero en abrir el debate.
+              </p>
+            ) : (
+              comentariosRaiz.map((c) => {
+                const respuestas = respuestasPorPadre[c.id] ?? [];
+                return (
+                  <article
+                    key={c.id}
+                    style={{
+                      background: '#0f172a',
+                      border: '1px solid #1e293b',
+                      borderRadius: 10,
+                      padding: 14,
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        <strong style={{ fontSize: 14 }}>{c.alias}</strong>
+                        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: '#1e293b', color: '#facc15' }}>
+                          {c.tipo}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: 11, color: '#64748b' }}>{formatoFechaCorta(c.creado_en)}</span>
+                    </div>
+
+                    <p style={{ margin: '0 0 8px', fontSize: 14, lineHeight: 1.45, color: '#e2e8f0' }}>
+                      {c.mensaje}
+                    </p>
+
+                    <button
+                      type="button"
+                      onClick={() => setRespondiendoA(c)}
+                      style={{ background: 'transparent', border: 'none', color: '#38bdf8', fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                    >
+                      Responder
+                    </button>
+
+                    {respuestas.length > 0 && (
+                      <div style={{ marginTop: 10, paddingLeft: 14, borderLeft: '2px solid #334155', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {respuestas.map((r) => (
+                          <div key={r.id} style={{ background: '#1e293b', borderRadius: 8, padding: 10 }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                              <strong>{r.alias}</strong>
+                              <span style={{ color: '#94a3b8' }}>{formatoFechaCorta(r.creado_en)}</span>
+                            </div>
+                            <p style={{ margin: 0, fontSize: 13, color: '#e2e8f0' }}>{r.mensaje}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
         </section>
       </main>
     </div>
