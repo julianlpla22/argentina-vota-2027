@@ -313,7 +313,7 @@ export default function App() {
           display: 'grid',
           gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
           width: '100%',
-          minHeight: 280,
+          minHeight: 320,
           borderTop: '1px solid rgba(255,255,255,0.12)',
           borderBottom: '1px solid rgba(255,255,255,0.12)',
         }}
@@ -330,7 +330,7 @@ export default function App() {
                 color: esp.textoColor,
                 border: 'none',
                 borderRight: '1px solid rgba(255,255,255,0.18)',
-                padding: '20px 10px',
+                padding: '16px 0',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
@@ -343,7 +343,7 @@ export default function App() {
                 outlineOffset: -3,
               }}
             >
-              <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85, textTransform: 'uppercase' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85, textTransform: 'uppercase', padding: '0 8px' }}>
                 {esp.nota}
               </span>
 
@@ -354,21 +354,21 @@ export default function App() {
                   e.currentTarget.style.display = 'none';
                 }}
                 style={{
-                  width: 92,
-                  height: 92,
-                  objectFit: 'cover',
-                  borderRadius: '50%',
-                  border: '3px solid rgba(255,255,255,0.65)',
-                  background: 'rgba(0,0,0,0.2)',
-                  margin: '10px auto',
+                  width: '100%',
+                  height: 150,
+                  objectFit: 'contain',
+                  borderRadius: 0,
+                  border: 'none',
+                  background: 'transparent',
+                  margin: '10px 0',
                 }}
               />
 
-              <span style={{ fontSize: 16, fontWeight: 900, lineHeight: 1.2 }}>
+              <span style={{ fontSize: 16, fontWeight: 900, lineHeight: 1.2, padding: '0 8px' }}>
                 {esp.nombre}
               </span>
 
-              <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.92, marginTop: 4 }}>
+              <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.92, marginTop: 4, padding: '0 8px' }}>
                 {esp.referente}
               </span>
 
