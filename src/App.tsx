@@ -25,18 +25,68 @@ interface ClimaData {
 interface EspacioPresidencial {
   id: string;
   nombre: string;
+  referente: string;
+  foto: string;
   color: string;
   textoColor: string;
   nota: string;
 }
 
 const ESPACIOS_2027: EspacioPresidencial[] = [
-  { id: 'lla', nombre: 'La Libertad Avanza', color: '#6d28d9', textoColor: '#ffffff', nota: 'Espacio de referencia' },
-  { id: 'fp', nombre: 'Fuerza Patria / PJ', color: '#0284c7', textoColor: '#ffffff', nota: 'Espacio de referencia' },
-  { id: 'pu', nombre: 'Provincias Unidas', color: '#ea580c', textoColor: '#ffffff', nota: 'Espacio de referencia' },
-  { id: 'proucr', nombre: 'PRO / UCR', color: '#facc15', textoColor: '#0f172a', nota: 'Espacio de referencia' },
-  { id: 'fitu', nombre: 'Frente de Izquierda (FIT-U)', color: '#be123c', textoColor: '#ffffff', nota: 'Espacio de referencia' },
-  { id: 'blanco', nombre: 'Blanco / Indeciso', color: '#475569', textoColor: '#f8fafc', nota: 'Sin preferencia' },
+  {
+    id: 'lla',
+    nombre: 'La Libertad Avanza',
+    referente: 'Javier Milei',
+    foto: '/referentes/lla.jpg',
+    color: '#6d28d9',
+    textoColor: '#ffffff',
+    nota: 'Espacio de referencia',
+  },
+  {
+    id: 'fp',
+    nombre: 'Fuerza Patria / PJ',
+    referente: 'Axel Kicillof',
+    foto: '/referentes/fp.jpg',
+    color: '#0284c7',
+    textoColor: '#ffffff',
+    nota: 'Espacio de referencia',
+  },
+  {
+    id: 'pu',
+    nombre: 'Provincias Unidas',
+    referente: 'Espacio federal',
+    foto: '/referentes/pu.jpg',
+    color: '#ea580c',
+    textoColor: '#ffffff',
+    nota: 'Espacio de referencia',
+  },
+  {
+    id: 'proucr',
+    nombre: 'PRO / UCR',
+    referente: 'Mauricio Macri / UCR',
+    foto: '/referentes/proucr.jpg',
+    color: '#facc15',
+    textoColor: '#0f172a',
+    nota: 'Espacio de referencia',
+  },
+  {
+    id: 'fitu',
+    nombre: 'Frente de Izquierda (FIT-U)',
+    referente: 'Myriam Bregman',
+    foto: '/referentes/fitu.jpg',
+    color: '#be123c',
+    textoColor: '#ffffff',
+    nota: 'Espacio de referencia',
+  },
+  {
+    id: 'blanco',
+    nombre: 'Blanco / Indeciso',
+    referente: 'Sin referente',
+    foto: '/referentes/blanco.jpg',
+    color: '#475569',
+    textoColor: '#f8fafc',
+    nota: 'Sin preferencia',
+  },
 ];
 
 const CIUDADES = [
@@ -263,7 +313,7 @@ export default function App() {
           display: 'grid',
           gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
           width: '100%',
-          minHeight: 240,
+          minHeight: 280,
           borderTop: '1px solid rgba(255,255,255,0.12)',
           borderBottom: '1px solid rgba(255,255,255,0.12)',
         }}
@@ -280,13 +330,15 @@ export default function App() {
                 color: esp.textoColor,
                 border: 'none',
                 borderRight: '1px solid rgba(255,255,255,0.18)',
-                padding: '24px 10px',
+                padding: '20px 10px',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 alignItems: 'center',
                 textAlign: 'center',
+                minWidth: 0,
+                overflowWrap: 'anywhere',
                 outline: seleccionado ? '3px solid #ffffff' : 'none',
                 outlineOffset: -3,
               }}
@@ -294,15 +346,39 @@ export default function App() {
               <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85, textTransform: 'uppercase' }}>
                 {esp.nota}
               </span>
-              <span style={{ fontSize: 17, fontWeight: 900, lineHeight: 1.2 }}>
+
+              <img
+                src={esp.foto}
+                alt={esp.referente}
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+                style={{
+                  width: 92,
+                  height: 92,
+                  objectFit: 'cover',
+                  borderRadius: '50%',
+                  border: '3px solid rgba(255,255,255,0.65)',
+                  background: 'rgba(0,0,0,0.2)',
+                  margin: '10px auto',
+                }}
+              />
+
+              <span style={{ fontSize: 16, fontWeight: 900, lineHeight: 1.2 }}>
                 {esp.nombre}
               </span>
+
+              <span style={{ fontSize: 13, fontWeight: 700, opacity: 0.92, marginTop: 4 }}>
+                {esp.referente}
+              </span>
+
               <span
                 style={{
                   fontSize: 12,
                   fontWeight: 700,
                   padding: '4px 10px',
                   borderRadius: 999,
+                  marginTop: 10,
                   background: seleccionado ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.18)',
                 }}
               >
