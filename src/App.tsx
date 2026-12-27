@@ -6,13 +6,12 @@ interface DolarItem {
   nombre: string;
   compra: number;
   venta: number;
-  fechaActualizacion: string;
 }
 
 interface CriptoData {
-  bitcoin?: { usd: number; usd_24h_change?: number };
-  ethereum?: { usd: number; usd_24h_change?: number };
-  solana?: { usd: number; usd_24h_change?: number };
+  bitcoin?: { usd: number };
+  ethereum?: { usd: number };
+  solana?: { usd: number };
   tether?: { usd: number };
 }
 
@@ -22,6 +21,23 @@ interface ClimaData {
   codigo: number;
   humedad: number;
 }
+
+interface EspacioPresidencial {
+  id: string;
+  nombre: string;
+  color: string;
+  textoColor: string;
+  nota: string;
+}
+
+const ESPACIOS_2027: EspacioPresidencial[] = [
+  { id: 'lla', nombre: 'La Libertad Avanza', color: '#6d28d9', textoColor: '#ffffff', nota: 'Espacio de referencia' },
+  { id: 'fp', nombre: 'Fuerza Patria / PJ', color: '#0284c7', textoColor: '#ffffff', nota: 'Espacio de referencia' },
+  { id: 'pu', nombre: 'Provincias Unidas', color: '#ea580c', textoColor: '#ffffff', nota: 'Espacio de referencia' },
+  { id: 'proucr', nombre: 'PRO / UCR', color: '#facc15', textoColor: '#0f172a', nota: 'Espacio de referencia' },
+  { id: 'fitu', nombre: 'Frente de Izquierda (FIT-U)', color: '#be123c', textoColor: '#ffffff', nota: 'Espacio de referencia' },
+  { id: 'blanco', nombre: 'Blanco / Indeciso', color: '#475569', textoColor: '#f8fafc', nota: 'Sin preferencia' },
+];
 
 const CIUDADES = [
   { id: 'laplata', nombre: 'La Plata', lat: -34.9214, lon: -57.9544 },
@@ -49,7 +65,6 @@ function descripcionClima(codigo: number) {
 }
 
 export default function App() {
-  // Estados de la barra superior
   const [dolares, setDolares] = useState<DolarItem[]>([]);
   const [criptos, setCriptos] = useState<CriptoData>({});
   const [ciudadIdx, setCiudadIdx] = useState(0);
@@ -57,8 +72,7 @@ export default function App() {
   const [puertoIdx, setPuertoIdx] = useState(0);
   const [ultimaAct, setUltimaAct] = useState('');
 
-  // Estados de la encuesta
-  const [opcion, setOpcion] = useState('a');
+  const [opcion, setOpcion] = useState('lla');
   const [telefono, setTelefono] = useState('');
   const [estadoVoto, setEstadoVoto] = useState('');
   const [cargandoVoto, setCargandoVoto] = useState(false);
@@ -68,15 +82,16 @@ export default function App() {
       const [resDolar, resCripto] = await Promise.all([
         fetch('https://dolarapi.com/v1/dolares'),
         fetch(
-          'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,tether&vs_currencies=usd&include_24hr_change=true'
+          'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,tether&vs_currencies=usd'
         ),
       ]);
       if (resDolar.ok) {
         const dataDolar: DolarItem[] = await resDolar.json();
-        const filtro = dataDolar.filter((d) =>
-          ['oficial', 'blue', 'bolsa', 'contadoconliqui', 'tarjeta', 'cripto'].includes(d.casa)
+        setDolares(
+          dataDolar.filter((d) =>
+            ['oficial', 'blue', 'bolsa', 'contadoconliqui', 'tarjeta', 'cripto'].includes(d.casa)
+          )
         );
-        setDolares(filtro);
       }
       if (resCripto.ok) {
         setCriptos(await resCripto.json());
@@ -85,7 +100,7 @@ export default function App() {
         new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
       );
     } catch {
-      // Silencioso si falla una recarga momentánea
+      // Silencioso
     }
   };
 
@@ -111,7 +126,7 @@ export default function App() {
 
   useEffect(() => {
     cargarDatosEnVivo();
-    const intervalo = setInterval(cargarDatosEnVivo, 60000); // actualiza cada 60 seg
+    const intervalo = setInterval(cargarDatosEnVivo, 60000);
     return () => clearInterval(intervalo);
   }, []);
 
@@ -121,7 +136,7 @@ export default function App() {
 
   const votar = async () => {
     if (!telefono.trim()) {
-      setEstadoVoto('Ingresá un número de teléfono para validar tu participación.');
+      setEstadoVoto('Ingresá un número de línea para validar tu participación.');
       return;
     }
     setCargandoVoto(true);
@@ -137,15 +152,13 @@ export default function App() {
 
   return (
     <div style={{ fontFamily: 'system-ui, sans-serif', background: '#0b1220', color: '#f1f5f9', minHeight: '100vh' }}>
-      {/* BARRA SUPERIOR EN VIVO: DÓLAR, CRIPTO, CLIMA Y MAREAS */}
+      {/* BARRA SUPERIOR EN VIVO */}
       <header style={{ background: '#0f172a', borderBottom: '1px solid #1e293b', padding: '12px 16px' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {/* Fila 1: Dólar */}
+        <div style={{ maxWidth: 1280, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             <span style={{ background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 12, padding: '4px 8px', borderRadius: 6 }}>
               DÓLAR EN VIVO {ultimaAct && `· ${ultimaAct}`}
             </span>
-            {dolares.length === 0 && <span style={{ fontSize: 13, color: '#94a3b8' }}>Cargando cotizaciones...</span>}
             {dolares.map((d) => (
               <div
                 key={d.casa}
@@ -163,31 +176,19 @@ export default function App() {
             ))}
           </div>
 
-          {/* Fila 2: Cripto + Clima + Mareas */}
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, fontSize: 13 }}>
-            {/* Criptos */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               <span style={{ background: '#16a34a', color: '#fff', fontWeight: 700, fontSize: 11, padding: '3px 7px', borderRadius: 6 }}>
                 CRIPTO USD
               </span>
-              {criptos.bitcoin && (
-                <span><strong>BTC</strong> ${criptos.bitcoin.usd.toLocaleString('en-US')}</span>
-              )}
-              {criptos.ethereum && (
-                <span><strong>ETH</strong> ${criptos.ethereum.usd.toLocaleString('en-US')}</span>
-              )}
-              {criptos.solana && (
-                <span><strong>SOL</strong> ${criptos.solana.usd.toLocaleString('en-US')}</span>
-              )}
-              {criptos.tether && (
-                <span><strong>USDT</strong> ${criptos.tether.usd.toFixed(2)}</span>
-              )}
+              {criptos.bitcoin && <span><strong>BTC</strong> ${criptos.bitcoin.usd.toLocaleString('en-US')}</span>}
+              {criptos.ethereum && <span><strong>ETH</strong> ${criptos.ethereum.usd.toLocaleString('en-US')}</span>}
+              {criptos.solana && <span><strong>SOL</strong> ${criptos.solana.usd.toLocaleString('en-US')}</span>}
+              {criptos.tether && <span><strong>USDT</strong> ${criptos.tether.usd.toFixed(2)}</span>}
             </div>
 
-            {/* Separador */}
             <span style={{ color: '#334155' }}>|</span>
 
-            {/* Clima */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <select
                 value={ciudadIdx}
@@ -207,10 +208,8 @@ export default function App() {
               )}
             </div>
 
-            {/* Separador */}
             <span style={{ color: '#334155' }}>|</span>
 
-            {/* Mareas */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <select
                 value={puertoIdx}
@@ -235,42 +234,108 @@ export default function App() {
         </div>
       </header>
 
-      {/* CONTENIDO PRINCIPAL */}
-      <main style={{ maxWidth: 960, margin: '0 auto', padding: '32px 16px' }}>
-        <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <h1 style={{ fontSize: 36, margin: 0, fontWeight: 900, letterSpacing: -0.5 }}>
-            Argentina <span style={{ color: '#facc15' }}>Vota 2027</span>
-          </h1>
-          <p style={{ color: '#94a3b8', marginTop: 8 }}>
-            Encuesta ciudadana anónima · Datos en vivo y resultados transparentes
-          </p>
-        </div>
+      {/* TÍTULO + AVISO NEUTRAL */}
+      <section style={{ textAlign: 'center', padding: '28px 16px 18px' }}>
+        <h1 style={{ fontSize: 38, margin: 0, fontWeight: 900, letterSpacing: -0.5 }}>
+          Argentina <span style={{ color: '#facc15' }}>Vota 2027</span>
+        </h1>
+        <p
+          style={{
+            margin: '10px auto 0',
+            display: 'inline-block',
+            padding: '6px 14px',
+            borderRadius: 999,
+            background: '#1e293b',
+            border: '1px solid #334155',
+            color: '#e2e8f0',
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          Sin bandera política · Solo para información
+        </p>
+      </section>
 
-        {/* Tarjeta de votación */}
+      {/* 6 FRANJAS VERTICALES IGUALES */}
+      <section
+        aria-label="Espacios presidenciales 2027"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(6, minmax(0, 1fr))',
+          width: '100%',
+          minHeight: 240,
+          borderTop: '1px solid rgba(255,255,255,0.12)',
+          borderBottom: '1px solid rgba(255,255,255,0.12)',
+        }}
+      >
+        {ESPACIOS_2027.map((esp) => {
+          const seleccionado = opcion === esp.id;
+          return (
+            <button
+              key={esp.id}
+              type="button"
+              onClick={() => setOpcion(esp.id)}
+              style={{
+                background: esp.color,
+                color: esp.textoColor,
+                border: 'none',
+                borderRight: '1px solid rgba(255,255,255,0.18)',
+                padding: '24px 10px',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                textAlign: 'center',
+                outline: seleccionado ? '3px solid #ffffff' : 'none',
+                outlineOffset: -3,
+              }}
+            >
+              <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.85, textTransform: 'uppercase' }}>
+                {esp.nota}
+              </span>
+              <span style={{ fontSize: 17, fontWeight: 900, lineHeight: 1.2 }}>
+                {esp.nombre}
+              </span>
+              <span
+                style={{
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  background: seleccionado ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.18)',
+                }}
+              >
+                {seleccionado ? 'Seleccionado' : 'Elegir'}
+              </span>
+            </button>
+          );
+        })}
+      </section>
+
+      {/* FORMULARIO DE PARTICIPACIÓN */}
+      <main style={{ maxWidth: 520, margin: '28px auto', padding: '0 16px 40px' }}>
         <section
           style={{
             background: '#111827',
             border: '1px solid #1e293b',
             borderRadius: 14,
             padding: 24,
-            maxWidth: 460,
-            margin: '0 auto',
           }}
         >
-          <h2 style={{ marginTop: 0, fontSize: 20 }}>Emití tu voto anónimo</h2>
+          <h2 style={{ marginTop: 0, fontSize: 20 }}>Confirmar participación anónima</h2>
 
           <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>
-            Elegí una opción
+            Espacio elegido
           </label>
           <select
             value={opcion}
             onChange={(e) => setOpcion(e.target.value)}
             style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 16 }}
           >
-            <option value="a">Candidato A</option>
-            <option value="b">Candidato B</option>
-            <option value="c">Candidato C</option>
-            <option value="blanco">Blanco / Indeciso</option>
+            {ESPACIOS_2027.map((esp) => (
+              <option key={esp.id} value={esp.id}>{esp.nombre}</option>
+            ))}
           </select>
 
           <label style={{ display: 'block', fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>
@@ -284,6 +349,7 @@ export default function App() {
           />
 
           <button
+            type="button"
             onClick={votar}
             disabled={cargandoVoto}
             style={{
