@@ -119,6 +119,7 @@ export default function App() {
   const [criptos, setCriptos] = useState<CriptoData>({});
   const [ciudadIdx, setCiudadIdx] = useState(0);
   const [clima, setClima] = useState<ClimaData | null>(null);
+  const [errorClima, setErrorClima] = useState('');
   const [puertoIdx, setPuertoIdx] = useState(0);
   const [ultimaAct, setUltimaAct] = useState('');
 
@@ -156,21 +157,37 @@ export default function App() {
 
   const cargarClima = async (idx: number) => {
     const c = CIUDADES[idx];
+    setErrorClima('');
     try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}¤t=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America/Argentina/Buenos_Aires`
+        `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}¤t=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America/Argentina/Buenos_Aires`,
+        { signal: controller.signal }
       );
-      if (res.ok) {
-        const json = await res.json();
-        setClima({
-          temp: Math.round(json.current.temperature_2m),
-          humedad: json.current.relative_humidity_2m,
-          viento: Math.round(json.current.wind_speed_10m),
-          codigo: json.current.weather_code,
-        });
+      clearTimeout(timeout);
+
+      if (!res.ok) {
+        setErrorClima('Clima no disponible');
+        return;
       }
+
+      const json = await res.json();
+      if (!json?.current) {
+        setErrorClima('Sin datos de clima');
+        return;
+      }
+
+      setClima({
+        temp: Math.round(json.current.temperature_2m),
+        humedad: json.current.relative_humidity_2m,
+        viento: Math.round(json.current.wind_speed_10m),
+        codigo: json.current.weather_code,
+      });
     } catch {
-      // Silencioso
+      setErrorClima('Reintentando clima...');
+      setTimeout(() => cargarClima(idx), 5000);
     }
   };
 
@@ -181,6 +198,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setClima(null);
     cargarClima(ciudadIdx);
   }, [ciudadIdx]);
 
@@ -254,7 +272,7 @@ export default function App() {
                   <strong style={{ color: '#38bdf8' }}>{clima.temp}°C</strong> · {descripcionClima(clima.codigo)} · Hum {clima.humedad}% · Viento {clima.viento} km/h
                 </span>
               ) : (
-                <span style={{ color: '#94a3b8' }}>Cargando clima...</span>
+                <span style={{ color: '#94a3b8' }}>{errorClima || 'Cargando clima...'}</span>
               )}
             </div>
 
