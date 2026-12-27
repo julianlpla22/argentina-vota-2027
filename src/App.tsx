@@ -46,6 +46,13 @@ interface ComentarioDebate {
   creado_en: string;
 }
 
+interface EspacioPublicitarioProps {
+  titulo?: string;
+  subtitulo?: string;
+  href?: string;
+  minHeight?: number;
+}
+
 const ESPACIOS_2027: EspacioPresidencial[] = [
   {
     id: 'lla',
@@ -139,6 +146,64 @@ function formatoFechaCorta(iso: string) {
   } catch {
     return '';
   }
+}
+
+function EspacioPublicitario({
+  titulo = 'Espacio publicitario',
+  subtitulo = 'Consultá por auspicios locales',
+  href,
+  minHeight = 140,
+}: EspacioPublicitarioProps) {
+  const contenido = (
+    <div
+      style={{
+        minHeight,
+        borderRadius: 12,
+        border: '1px dashed rgba(148, 163, 184, 0.45)',
+        background: 'rgba(15, 23, 42, 0.75)',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        textAlign: 'center',
+        padding: 16,
+        gap: 6,
+        boxSizing: 'border-box',
+      }}
+    >
+      <span
+        style={{
+          fontSize: 11,
+          fontWeight: 800,
+          letterSpacing: 1.2,
+          textTransform: 'uppercase',
+          color: '#facc15',
+          background: 'rgba(250, 204, 21, 0.12)',
+          border: '1px solid rgba(250, 204, 21, 0.35)',
+          padding: '3px 9px',
+          borderRadius: 999,
+        }}
+      >
+        {titulo}
+      </span>
+      <span style={{ fontSize: 12, color: '#94a3b8' }}>{subtitulo}</span>
+    </div>
+  );
+
+  if (href) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noreferrer"
+        style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+      >
+        {contenido}
+      </a>
+    );
+  }
+
+  return contenido;
 }
 
 export default function App() {
@@ -529,19 +594,28 @@ export default function App() {
         })}
       </section>
 
+      {/* BANNER PUBLICITARIO HORIZONTAL */}
+      <div style={{ maxWidth: 1380, margin: '18px auto 0', padding: '0 16px' }}>
+        <EspacioPublicitario
+          titulo="Espacio publicitario"
+          subtitulo="Banner superior · Comercios, marcas o medios locales"
+          minHeight={84}
+        />
+      </div>
+
       {/* ZONA INFERIOR DIVIDIDA: IZQUIERDA (VOTO + RESULTADOS) | DERECHA (MURO DE DEBATE) */}
       <main
         style={{
           maxWidth: 1380,
-          margin: '28px auto',
-          padding: '0 16px 56px',
+          margin: '20px auto',
+          padding: '0 16px 36px',
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
           gap: 22,
           alignItems: 'start',
         }}
       >
-        {/* COSTADO IZQUIERDO: FORMULARIO + RESULTADOS */}
+        {/* COSTADO IZQUIERDO: FORMULARIO + RESULTADOS + CUADRO PUBLICITARIO */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           <section
             style={{
@@ -645,6 +719,12 @@ export default function App() {
               })}
             </div>
           </section>
+
+          <EspacioPublicitario
+            titulo="Espacio publicitario"
+            subtitulo="Cuadro lateral izquierdo · Sponsor disponible"
+            minHeight={150}
+          />
         </div>
 
         {/* COSTADO DERECHO: MURO DE DEBATE */}
@@ -806,6 +886,22 @@ export default function App() {
           </div>
         </section>
       </main>
+
+      {/* FILA DE CUADROS PUBLICITARIOS AL PIE */}
+      <footer style={{ maxWidth: 1380, margin: '0 auto', padding: '0 16px 48px' }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: 14,
+          }}
+        >
+          <EspacioPublicitario titulo="Espacio publicitario" subtitulo="Cuadro 1 · 1:1" minHeight={150} />
+          <EspacioPublicitario titulo="Espacio publicitario" subtitulo="Cuadro 2 · 1:1" minHeight={150} />
+          <EspacioPublicitario titulo="Espacio publicitario" subtitulo="Cuadro 3 · 1:1" minHeight={150} />
+          <EspacioPublicitario titulo="Espacio publicitario" subtitulo="Cuadro 4 · 1:1" minHeight={150} />
+        </div>
+      </footer>
     </div>
   );
 }
