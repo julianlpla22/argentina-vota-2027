@@ -344,7 +344,7 @@ export default function App() {
     <div style={{ fontFamily: 'system-ui, sans-serif', background: '#0b1220', color: '#f1f5f9', minHeight: '100vh' }}>
       {/* BARRA SUPERIOR EN VIVO */}
       <header style={{ background: '#0f172a', borderBottom: '1px solid #1e293b', padding: '12px 16px' }}>
-        <div style={{ maxWidth: 1280, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ maxWidth: 1400, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             <span style={{ background: '#2563eb', color: '#fff', fontWeight: 700, fontSize: 12, padding: '4px 8px', borderRadius: 6 }}>
               DÓLAR EN VIVO {ultimaAct && `· ${ultimaAct}`}
@@ -529,16 +529,26 @@ export default function App() {
         })}
       </section>
 
-      {/* FORMULARIO + RESULTADOS + DEBATE */}
-      <main style={{ maxWidth: 920, margin: '28px auto', padding: '0 16px 60px', display: 'flex', flexDirection: 'column', gap: 24 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20, alignItems: 'start' }}>
-          {/* FORMULARIO DE PARTICIPACIÓN */}
+      {/* ZONA INFERIOR DIVIDIDA: IZQUIERDA (VOTO + RESULTADOS) | DERECHA (MURO DE DEBATE) */}
+      <main
+        style={{
+          maxWidth: 1380,
+          margin: '28px auto',
+          padding: '0 16px 56px',
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gap: 22,
+          alignItems: 'start',
+        }}
+      >
+        {/* COSTADO IZQUIERDO: FORMULARIO + RESULTADOS */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20, minWidth: 0 }}>
           <section
             style={{
               background: '#111827',
               border: '1px solid #1e293b',
               borderRadius: 14,
-              padding: 24,
+              padding: 22,
             }}
           >
             <h2 style={{ marginTop: 0, fontSize: 20 }}>Confirmar participación anónima</h2>
@@ -549,7 +559,7 @@ export default function App() {
             <select
               value={opcion}
               onChange={(e) => setOpcion(e.target.value)}
-              style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 16 }}
+              style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 14 }}
             >
               {ESPACIOS_2027.map((esp) => (
                 <option key={esp.id} value={esp.id}>{esp.nombre}</option>
@@ -563,7 +573,7 @@ export default function App() {
               placeholder="Ej: 2216187067"
               value={telefono}
               onChange={(e) => setTelefono(e.target.value)}
-              style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 16, boxSizing: 'border-box' }}
+              style={{ width: '100%', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155', marginBottom: 14, boxSizing: 'border-box' }}
             />
 
             <button
@@ -586,22 +596,21 @@ export default function App() {
             </button>
 
             {estadoVoto && (
-              <p style={{ marginTop: 14, textAlign: 'center', color: '#38bdf8', fontWeight: 600 }}>
+              <p style={{ marginTop: 12, textAlign: 'center', color: '#38bdf8', fontWeight: 600 }}>
                 {estadoVoto}
               </p>
             )}
           </section>
 
-          {/* RESULTADOS EN VIVO */}
           <section
             style={{
               background: '#111827',
               border: '1px solid #1e293b',
               borderRadius: 14,
-              padding: 24,
+              padding: 22,
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 14 }}>
               <h2 style={{ margin: 0, fontSize: 20 }}>Resultados en vivo</h2>
               <span style={{ fontSize: 12, color: '#94a3b8' }}>
                 {cargandoResultados && totalVotos === 0 ? 'Cargando...' : `${totalVotos} votos`}
@@ -638,18 +647,35 @@ export default function App() {
           </section>
         </div>
 
-        {/* MURO DE DEBATE / CHAT */}
+        {/* COSTADO DERECHO: MURO DE DEBATE */}
         <section
           style={{
             background: '#111827',
             border: '1px solid #1e293b',
             borderRadius: 14,
-            padding: 24,
+            padding: 22,
+            minWidth: 0,
           }}
         >
-          <h2 style={{ marginTop: 0, marginBottom: 14, fontSize: 20 }}>Muro de debate, frases y preguntas</h2>
+          <div style={{ marginBottom: 14 }}>
+            <h2 style={{ margin: '0 0 8px', fontSize: 20 }}>Muro de debate, frases y preguntas</h2>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 13,
+                color: '#fde047',
+                background: 'rgba(250, 204, 21, 0.1)',
+                border: '1px solid rgba(250, 204, 21, 0.3)',
+                borderRadius: 8,
+                padding: '8px 12px',
+                fontWeight: 600,
+              }}
+            >
+              Opiná, preguntá y respondé siempre con respeto.
+            </p>
+          </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 22 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 18 }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
               <input
                 placeholder="Tu alias (opcional)"
@@ -662,7 +688,7 @@ export default function App() {
                 <select
                   value={tipoComentario}
                   onChange={(e) => setTipoComentario(e.target.value as 'Opinión' | 'Pregunta' | 'Frase')}
-                  style={{ flex: '0 0 150px', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155' }}
+                  style={{ flex: '0 0 140px', padding: 10, borderRadius: 8, background: '#1e293b', color: '#fff', border: '1px solid #334155' }}
                 >
                   <option value="Opinión">Opinión</option>
                   <option value="Pregunta">Pregunta</option>
@@ -672,14 +698,14 @@ export default function App() {
             </div>
 
             {respondiendoA && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#1e293b', padding: '8px 12px', borderRadius: 8, fontSize: 12 }}>
-                <span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#1e293b', padding: '8px 12px', borderRadius: 8, fontSize: 12, gap: 8 }}>
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   Respondiendo a <strong>{respondiendoA.alias}</strong>: "{respondiendoA.mensaje.slice(0, 60)}"
                 </span>
                 <button
                   type="button"
                   onClick={() => setRespondiendoA(null)}
-                  style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 700 }}
+                  style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer', fontWeight: 700, padding: 0 }}
                 >
                   Cancelar
                 </button>
@@ -720,7 +746,7 @@ export default function App() {
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxHeight: 540, overflowY: 'auto', paddingRight: 4 }}>
             {comentariosRaiz.length === 0 ? (
               <p style={{ color: '#94a3b8', fontSize: 14, margin: 0 }}>
                 Todavía no hay mensajes. Sé el primero en abrir el debate.
@@ -748,7 +774,7 @@ export default function App() {
                       <span style={{ fontSize: 11, color: '#64748b' }}>{formatoFechaCorta(c.creado_en)}</span>
                     </div>
 
-                    <p style={{ margin: '0 0 8px', fontSize: 14, lineHeight: 1.45, color: '#e2e8f0' }}>
+                    <p style={{ margin: '0 0 8px', fontSize: 14, lineHeight: 1.45, color: '#e2e8f0', overflowWrap: 'anywhere' }}>
                       {c.mensaje}
                     </p>
 
@@ -768,7 +794,7 @@ export default function App() {
                               <strong>{r.alias}</strong>
                               <span style={{ color: '#94a3b8' }}>{formatoFechaCorta(r.creado_en)}</span>
                             </div>
-                            <p style={{ margin: 0, fontSize: 13, color: '#e2e8f0' }}>{r.mensaje}</p>
+                            <p style={{ margin: 0, fontSize: 13, color: '#e2e8f0', overflowWrap: 'anywhere' }}>{r.mensaje}</p>
                           </div>
                         ))}
                       </div>
